@@ -25,13 +25,16 @@ SELECT * FROM read_csv_auto('data/olist_customers_dataset.csv')
 # -------------------
 con.execute("""
 CREATE OR REPLACE TABLE silver_orders AS
-SELECT
+SELECT DISTINCT
   o.order_id,
   o.customer_id,
   CAST(o.order_purchase_timestamp AS TIMESTAMP) AS order_ts,
   o.order_status
 FROM bronze_orders o
-WHERE o.order_id IS NOT NULL
+WHERE 
+  o.order_id IS NOT NULL
+  AND o.customer_id IS NOT NULL
+  AND o.order_purchase_timestamp IS NOT NULL
 """)
 
 # -------------------
@@ -48,7 +51,7 @@ SELECT
   
   SUM(p.payment_value) AS revenue,
   
-  SUM(p.payment_value) / COUNT(DISTINCT o.order_id) AS avg_order_value
+  SUM(p.payment_value) / NULLIF(COUNT(DISTINCT o.order_id), 0) AS avg_order_value
 
 FROM silver_orders o
 
@@ -57,6 +60,8 @@ JOIN bronze_payments p
 
 JOIN bronze_customers c
   ON o.customer_id = c.customer_id
+
+WHERE p.payment_value IS NOT NULL
 
 GROUP BY order_date
 ORDER BY order_date
@@ -67,3 +72,12 @@ ORDER BY order_date
 # -------------------
 df = con.execute("SELECT * FROM gold_sales LIMIT 10").fetchdf()
 print(df)
+
+print("\n--- DATA QUALITY CHECKS ---")
+
+print("Orders:", con.execute("SELECT COUNT(*) FROM bronze_orders").fetchone()[0])
+print("Orders Clean:", con.execute("SELECT COUNT(*) FROM silver_orders").fetchone()[0])
+
+print("Null payments:", con.execute("SELECT COUNT(*) FROM bronze_payments WHERE payment_value IS NULL").fetchone()[0])
+
+print("Gold rows:", con.execute("SELECT COUNT(*) FROM gold_sales").fetchone()[0])
