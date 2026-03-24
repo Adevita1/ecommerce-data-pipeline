@@ -75,9 +75,11 @@ print(df)
 
 print("\n--- DATA QUALITY CHECKS ---")
 
-print("Orders:", con.execute("SELECT COUNT(*) FROM bronze_orders").fetchone()[0])
-print("Orders Clean:", con.execute("SELECT COUNT(*) FROM silver_orders").fetchone()[0])
+print("Bronze orders:", con.execute("SELECT COUNT(*) FROM bronze_orders").fetchone()[0])
+print("Silver orders:", con.execute("SELECT COUNT(*) FROM silver_orders").fetchone()[0])
 
-print("Null payments:", con.execute("SELECT COUNT(*) FROM bronze_payments WHERE payment_value IS NULL").fetchone()[0])
+print("Null payments:", con.execute(
+    "SELECT COUNT(*) FROM bronze_payments WHERE payment_value IS NULL"
+).fetchone()[0])
 
 print("Gold rows:", con.execute("SELECT COUNT(*) FROM gold_sales").fetchone()[0])
